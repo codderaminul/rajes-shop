@@ -1,0 +1,130 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Add Product List{% endblock title %}
+{% block body %}
+<!-- Start Content -->
+ <div class="page-wrapper">
+    <div class="content pb-0">
+        <!-- Page Header -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+            <div>
+                <h4 class="mb-1">Product List:</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0 p-0">
+                        <li class="breadcrumb-item"><a href="{% url 'author:home' %}">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Product List:</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>                
+        <!-- End Page Header -->
+        
+        <!-- card start -->
+        <div class="card border-0 rounded-0">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <form action="{% url 'author:add-product-list' %}" method="post">
+                    {% csrf_token %}
+                    <div class="input-icon input-icon-start position-relative ">
+                        <div class="row">
+                            <div class="col-8">
+                                <input id="search_item" type="text" name="search"  class="form-control" placeholder="Search Product... ">
+                            </div>
+                            <div class="col-2 mt-1">
+                                <input class="" type="submit" value="Search">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                <a href="{% url 'author:add-product' %}" class="btn btn-light"><i class="ti ti-square-rounded-plus-filled me-1"></i>Create New Product</a>
+            </div>
+            <script>
+                window.onload = function() {
+                    document.getElementById("search_item").focus();
+                }
+            </script>
+            
+            <div class="card-body">
+                <!-- Activity List -->
+                <div class="table-responsive custom-table table-nowrap">
+                    <table class="table table-nowrap" id="activity-list">
+                        <thead class="table-light">
+                            <tr>
+                                
+                                <th>Supplier</th>
+                                <th>Product</th>
+                                <th>Quantity</th>  
+                                <th>Discount</th>  
+                                <th>Cost</th>  
+                                <th>Sale</th>  
+                                <th>DP</th>  
+                                <th class="no-sort">Discount</th>
+                                <th class="no-sort">Quantity </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <div class="col-10">
+                            {% for product in page_obj %}
+                                <tr>
+                                    
+                                    <td>{{product.company.company_name}}</td>
+                                    <td>{{product.name}}</td>
+                                    <td>{{product.quantity }} Pich </td>
+                                    <td>{{product.parcent }}%</td>
+                                    <td>{{product.cost_rate }} Taka </td> 
+                                    <td>{{product.sale_rate}}</td>
+                                    <td>{{product.dp }} taka </td>
+                                    <td><input type="text" placeholder="%" id="discount{{product.id}}" min="0" max="100"></td>
+                                    <td>
+                                        <form class="" method="post" action="{% url 'author:add-more-product' product.id %}" onsubmit=" return confirm('আপনি কি সত্যিই যোগ করতে চান ?')">
+                                            {% csrf_token %}
+                                            <input type="number" placeholder="Enter Quantity" required name="quantity" id="{{product.id}}" min="1">
+                                            <input type="hidden" placeholder="Enter Discount" name="discount" id="discount_{{product.id}}" >
+                                            <button style="background:green; color: aliceblue; padding: 1px 10px;" type="submit">Add</button>
+                                        </form>
+                                        <script>
+                                            document.getElementById("{{product.id}}").addEventListener("input", function() {
+                                                if (this.value < 1) {
+                                                    this.value = '';
+                                                }
+                                            });
+                                            document.getElementById("discount{{product.id}}").addEventListener("input", function() {
+                                                var discount = document.getElementById("discount{{product.id}}");
+                                                document.getElementById("discount_{{product.id}}").value = discount.value;
+                                            });
+                                        </script>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </div>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+
+
+        </div>
+        <!-- card end -->
+
+
+        <div class="pagination mb-5 mt-2 justify-content-end">
+            {% if page_obj.has_previous %}
+                <a class="btn btn-primary me-2" href="?page=1&search={{query}}">First</a>
+                <a class="btn btn-success me-2" href="?page={{ page_obj.previous_page_number }}&search={{query}}">&laquo;</a>
+            {% endif %}
+
+            
+                <h4 class="mt-2"> {{ page_obj.number }} - {{ page_obj.paginator.num_pages }}</h4>
+            
+
+            {% if page_obj.has_next %}
+                <a class="btn btn-success ms-2 me-2" href="?page={{ page_obj.next_page_number  }}&search={{query}}">&raquo;</a>
+                <a class="btn btn-primary" href="?page={{ page_obj.paginator.num_pages  }}&search={{query}}">Last </a>
+            {% endif %}
+        </div>
+
+
+    </div>
+</div>
+{% endblock body %}
+{% block script %}{% endblock script %}

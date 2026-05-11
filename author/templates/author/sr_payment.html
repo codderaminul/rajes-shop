@@ -1,0 +1,235 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock title %}
+{% block css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+.custom-dropdown {
+  position: relative;
+}
+.dropdown-search {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+.dropdown-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid #ccc;
+  z-index: 1000;
+}
+.dropdown-item {
+  padding: 6px;
+  margin: 12px;
+  cursor: pointer;
+}
+.dropdown-item:hover {
+  background: #cc1313;
+}
+select[name$="merchant"] {
+  display: none;
+}
+</style>
+
+{% endblock css %}
+
+{% block body %}
+<div class="page-wrapper">
+    <div class="content pb-0">
+        <h4 class="mb-4" style="color:rgb(59, 29, 226)">{{customer}}`s Payment Site</h4>
+        <div class="row">
+            <div class="col">
+                <p style="color:rgb(59, 29, 226)">Total Buy Number: <span class="text-dark">{{ customer.total_buy_product}}</span> Pich</p>
+                <p style="color:rgb(59, 29, 226)">Total Buy Amount: <span class="text-dark">{{ customer.total_buy_amount}}</span> TK</p>
+                <p style="color:rgb(59, 29, 226)">Total Paid: <span class="text-success">{{ customer.total_paid}}</span> TK</p>
+                <p style="color:rgb(59, 29, 226)">Total Due: <span class="text-danger">{{ customer.total_due}}</span> TK</p>
+            </div>
+            <div class="col">
+                <div class="float-end">
+                    <a class="btn btn-success my-2" href="{% url 'author:sr-payment-history' customer.id %}">Payment History</a>
+                    <a class="btn btn-danger my-2" href="{% url 'author:retailer-due-history' customer.id%}">Due History</a>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <form action="" method="post" onsubmit=" return confirm('আপনি কি সত্যিই পরিশোধ করতে চান ?')">
+            {% csrf_token %}
+            <div class="row">    
+                <div class="col-12 row ms-1">
+                    <table id="memo-table" border="1" cellpadding="5">
+                        <div class="">
+                        <thead>
+                            <tr>
+                                <th class="col-2">Select Merchant</th>
+                                <th class="col-1">Total Due</th>
+                                <th class="col-1">Total Pay</th>
+                                <th class="col-1">New Pay Amount </th>
+                            </tr>
+                        </thead>
+                        </div>
+                        <div class="">
+                            <tbody>
+                                {{ formset.management_form }}
+                                {% for form in formset %}
+                                <tr class="memo-row" id="row-{{ forloop.counter0 }}">
+                                    <td class="">
+                                        {{ form.merchant }}
+                                        <div class="custom-dropdown merchant-dropdown" data-row="{{ forloop.counter0 }}">
+                                            <input type="text" class="dropdown-search" placeholder="Search merchant ...">
+                                            <div class="dropdown-options" style="display:none;">
+                                                {% for merchant in merchants %}
+                                                    <div class="dropdown-item"
+                                                        data-value="{{ merchant.id }}"
+                                                        data-name="{{ merchant.name }}"
+                                                        data-due="{{ merchant.total_due }}"
+                                                        data-paid="{{ merchant.total_paid }}"
+                                                        data-phone="{{ merchant.phone }}">
+                                                        {{ merchant.name }} - {{ merchant.phone }}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><input type="text" class="form-control total-due" disabled></td>
+                                    <td><input type="text" class="form-control total-paid" disabled></td>
+                                    <td class="">{{ form.amount }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </div>
+                    </table>
+                </div>
+            </div>    
+        <div class="row mt-4">
+            <div class="col-4 ms-1">
+                <button type="button" id="add-row" class="">+</button>
+            </div>
+            <div class="col-12">
+                <div class="row float-end">
+                    <h5 class="col">Total:</h5>
+                    <p class=" col" id="total_without_less">0 TK</p>
+                </div>
+            </div>
+            <div class=" mt-1">
+              <div class="row float-end">
+                <button type="submit" class="mb-5">Make Payment</button>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+        </form>
+        </div>
+    </div>
+</div>
+
+{% endblock body %}
+
+{% block script %}
+<script>
+// New row add
+document.getElementById("add-row").addEventListener("click", function () {
+    let totalForms = document.getElementById("id_form-TOTAL_FORMS");
+    let memoTable = document.getElementById("memo-table").getElementsByTagName("tbody")[0];
+    let formIdx = parseInt(totalForms.value);
+    let newRow = document.querySelector(".memo-row").cloneNode(true);
+    // Django formset name/id update
+    newRow.innerHTML = newRow.innerHTML.replace(/form-(\d+)/g, `form-${formIdx}`);
+    newRow.innerHTML = newRow.innerHTML.replace(/id_form-(\d+)-/g, `id_form-${formIdx}-`);
+    // 🔥 FIX: payable field এর ID update
+    newRow.innerHTML = newRow.innerHTML.replace(/sub_payable_(\d+)/g, `sub_payable_${formIdx}`);
+    // MOST IMPORTANT
+    newRow.id = `row-${formIdx}`;
+    memoTable.appendChild(newRow);
+    totalForms.value = formIdx + 1;
+});
+
+
+/// For merchants
+document.addEventListener("DOMContentLoaded", function () {
+    function activateMerchantDropdown(row) {
+        let searchInput = row.querySelector(".merchant-dropdown .dropdown-search");
+        let dropdown = row.querySelector(".merchant-dropdown .dropdown-options");
+        let hiddenSelect = row.querySelector("select[name$='merchant']");
+        let total_due = row.querySelector(".total-due");
+        let total_pay = row.querySelector(".total-paid");
+
+
+        if (!searchInput || !dropdown || !hiddenSelect) return;
+
+        searchInput.addEventListener("focus", function () {
+            dropdown.style.display = "block";
+        });
+
+        searchInput.addEventListener("keyup", function () {
+            let filter = searchInput.value.toLowerCase();
+            dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+                item.style.display = item.textContent.toLowerCase().includes(filter) ? "block" : "none";
+            });
+            dropdown.style.display = "block";
+        });
+        dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+            item.addEventListener("click", function () {
+                searchInput.value = item.dataset.name;
+                hiddenSelect.value = item.dataset.value;
+                total_due.value = item.dataset.due;
+                total_pay.value = item.dataset.paid;
+                dropdown.style.display = "none";
+            });
+        });
+        document.addEventListener("click", function (e) {
+            if (!row.contains(e.target)) {
+                dropdown.style.display = "none";
+            }
+        });
+    }
+    // Existing rows-এর জন্য activate করুন
+    document.querySelectorAll("#memo-table tbody tr").forEach(function (row) {
+        activateMerchantDropdown(row);
+    });
+    // নতুন Row add হলে activate করতে হবে
+    document.addEventListener("click", function (e) {
+        if (e.target && e.target.id === "add-row") {
+            setTimeout(function () {
+                let rows = document.querySelectorAll("#memo-table tbody tr");
+                let lastRow = rows[rows.length - 1];
+                activateMerchantDropdown(lastRow);
+            }, 150);
+        }
+    });
+});
+</script>
+
+<script>
+function calculateTotal() {
+    let total = 0;
+    document.querySelectorAll(".pay-amount").forEach(function (input) {
+        let value = parseFloat(input.value);
+        if (!isNaN(value)) {
+            total += value;
+        }
+    });
+    document.getElementById("total_without_less").innerText = total.toFixed(2) + " TK";
+}
+// amount change হলে total update
+document.addEventListener("input", function (e) {
+    if (e.target.classList.contains("pay-amount")) {
+        calculateTotal();
+    }
+});
+// নতুন row add হলেও কাজ করবে
+document.getElementById("add-row").addEventListener("click", function () {
+    setTimeout(function () {
+        calculateTotal();
+    }, 100);
+});
+</script>
+
+{% endblock script %}

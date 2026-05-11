@@ -1,0 +1,106 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Client List{% endblock title %}
+{% block body %}
+<!-- Start Content -->
+ <div class="page-wrapper">
+    <div class="content pb-0">
+        <!-- Page Header -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+            <div>
+                <h4 class="mb-1">Client List</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0 p-0">
+                        <li class="breadcrumb-item"><a href="{% url 'author:home' %}">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Client List</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>                
+        <!-- End Page Header -->
+        
+        <!-- card start -->
+        <div class="card border-0 rounded-0">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <form action="{% url 'author:client-search' %}" method="post">
+                    {% csrf_token %}
+                    <div class="input-icon input-icon-start position-relative ">
+                        <div class="row">
+                            <div class="col-8">
+                                <input id="search_item" type="text" name="search" class="form-control" placeholder="Search Product ... ">
+                            </div>
+                            <div class="col-2 mt-1">
+                                <input class="" type="submit" value="Search">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                <a href="{% url 'author:add-client' %}" class="btn btn-light"><i class="ti ti-square-rounded-plus-filled me-1"></i>Create New Customer</a>
+            </div>
+
+
+            <div class="card-body">
+                <!-- Activity List -->
+                <div class="table-responsive custom-table table-nowrap">
+                    <table class="table table-nowrap" id="activity-list">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Serial</th>
+                                <th>Client Name</th>
+                                <th>Phone</th>                              
+                                <th>Address</th>                              
+                                <th>Type</th>                              
+                                <th>Total Buy</th>                              
+                                <th>Total Paid</th>                              
+                                <th>Total Due</th>                              
+                                <th>Created At</th>
+                                <th>Created By</th>
+                                <th class="no-sort">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for client in page_obj %}
+                                <tr>
+                                <td>{{forloop.counter}}</td>
+                                <td>{{client.name}}</td>
+                                <td>{{client.phone}}</td>
+                                <td>{{client.address}}</td>
+                                <td>{{client.customer_type}}</td>
+                                <td>{{client.total_buy_amount}} TK</td>
+                                <td style="font-weight: bold;">{{ client.total_paid }} TK</td>
+                                <td style="font-weight: bold;">{{ client.total_due }} TK</td>
+                                <td>{{client.created_at|date}}</td>
+                                <td>{{client.created_by}}</td>
+                                <td>
+                                    <button><a href="{% url 'author:client-details' client.id %}">Details</a></button>
+                                    {% if request.user.userprofile.role.name == 'Admin' %}
+                                    <button><a href="{% url 'author:edit-client' client.id %}">Edit</a></button>
+                                    {% endif %}
+                                </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- card end -->
+         <div class="pagination mb-5 mt-2 justify-content-end">
+            {% if page_obj.has_previous %}
+                <a class="btn btn-primary me-2" href="?page=1&search={{query}}">First</a>
+                <a class="btn btn-success me-2" href="?page={{ page_obj.previous_page_number }}&search={{query}}">&laquo;</a>
+            {% endif %}
+
+            
+                <h4 class="mt-2"> {{ page_obj.number }} - {{ page_obj.paginator.num_pages }}</h4>
+            
+
+            {% if page_obj.has_next %}
+                <a class="btn btn-success ms-2 me-2" href="?page={{ page_obj.next_page_number  }}&search={{query}}">&raquo;</a>
+                <a class="btn btn-primary" href="?page={{ page_obj.paginator.num_pages  }}&search={{query}}">Last </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock body %}
+{% block script %}{% endblock script %}

@@ -1,0 +1,49 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Add Customer{% endblock title %} 
+{% block body %}
+<div class="page-wrapper">       
+    <div class="row">
+        <div class=" mx-auto">
+            <!-- card start -->
+            <div class="card border-0 rounded-0">
+                <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                    <h6 class="fs-18 mb-0">Create New Customer </h6> 
+                    <a href="{% url 'author:client-list' %}" class="btn btn-primary btn-sm">Back<i class="ti ti-chevron-right ms-1"></i></a>
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="card-body pb-0">
+                        <div class="row">
+                            <div class="col-lg-7">
+                                <div class="mb-3">
+                                    <label class="form-label">Customer Type <span class="text-danger">*</span></label>
+                                    {{form.customer_type}}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Customer Name <span class="text-danger">*</span></label>
+                                    {{form.name}}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Customer Phone <span class="text-danger">*</span></label>
+                                    {{form.phone}}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Customer Address <span class="text-danger">*</span></label>
+                                    {{form.address}}
+                                </div>
+                                <div class="py-3 ">
+                                    {% comment %} <button type="submit" class="btn btn-info btn-sm">নতুন গ্রাহক সংরক্ষণ করুন</button> {% endcomment %}
+                                    <button type="submit" class="">{% if form.instance.pk %}Change Customer{% else %}Create New Customer{% endif %}</button>
+                                </div>
+                            </div>
+                        </div>									
+                    </div>
+                </form>
+            </div>
+            <!-- card end -->
+        </div>
+	</div>
+</div>
+{% endblock body %}
+{% block script %}{% endblock script %}

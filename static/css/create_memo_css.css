@@ -1,0 +1,36 @@
+    .custom-dropdown {
+    position: relative;
+
+    }
+
+    .dropdown-search {
+    width: 100%;
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    }
+
+    .dropdown-options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    max-height: 300px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #ccc;
+    z-index: 1000;
+    }
+
+    .dropdown-item {
+    padding: 6px;
+    margin: 12px;
+    cursor: pointer;
+    }
+
+    .dropdown-item:hover {
+    background: #cc1313;
+    }
+
+    select[name$="-product"] {
+    display: none;
+    }

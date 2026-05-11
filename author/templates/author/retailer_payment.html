@@ -1,0 +1,33 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock title %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content pb-0">
+        <h4 class="mb-4" style="color:rgb(59, 29, 226)">{{customer}}`s Payment Site</h4>
+        <div class="row">
+            <div class="col">
+                <p style="color:rgb(59, 29, 226)">Total Buy Number: <span class="text-dark">{{ customer.total_buy_product}}</span> Pich</p>
+                <p style="color:rgb(59, 29, 226)">Total Buy Amount: <span class="text-dark">{{ customer.total_buy_amount}}</span> TK</p>
+                <p style="color:rgb(59, 29, 226)">Total Paid: <span class="text-success">{{ customer.total_paid}}</span> TK</p>
+                <p style="color:rgb(59, 29, 226)">Total Due: <span class="text-danger">{{ customer.total_due}}</span> TK</p>
+            </div>
+            <div class="col">
+                <div class="float-end">
+                    <a class="btn btn-success my-2" href="{% url 'author:retailer-payment-history' customer.id%}">Payment History</a>
+                    <a class="btn btn-danger my-2" href="{% url 'author:retailer-due-history' customer.id%}">Due History</a>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <form method="post" action="" onsubmit=" return confirm('আপনি কি সত্যিই পরিশোধ করতে চান ?')">
+                {% csrf_token %}
+                <input type="number" name="payment" min="1" required>
+                <input type="submit" value="Add Now">
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock body %}

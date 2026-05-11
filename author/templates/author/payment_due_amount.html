@@ -1,0 +1,80 @@
+{% extends "author/base.html" %}
+{% block title %}বকেয়া পরিশোধ করুন{% endblock title %}
+{% block css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+{% endblock css %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content pb-0">
+        <h2>বকেয়া পরিশোধ করুনঃ</h2>
+        <div class="row">
+              <div class="col-12 mb-3">
+                  <button><a href="{% url 'author:payment-history' customer.id %}" class=""><i class="ti ti-square-rounded-plus-filled"></i>বকেয়া পরিশোধের তালিকাঃ</a></button>
+              </div>
+              <div class="col-3 mb-2">
+                  <div>
+                    <p>গ্রাহকের ধরনঃ <span style="font-weight: bold;" id="info-client-type">{{customer.customer_type}}</span></p>
+                    <p class="mt-2"> নাম: <span id="info-phone">{{customer.name}}</span></p>
+                    <p class="mt-2"> ফোন: <span id="info-phone">{{customer.phone}}</span></p>
+                    <p> ঠিকানা: <span id="info-address">{{customer.address}}</span></p>
+                  </div>
+              </div>
+              <div class="col-3" id="customer-info" style="margin-top:10px;">
+                  <form action="{% url 'author:payment-due-amount' customer.id %}" method="post">
+                      {% csrf_token %}
+                      <p>মোট ক্রয়: <span id="info-total-buy">{{customer.total_buy_amount}} TK</span></p>
+                      <p>মোট পরিশোধ: <span id="info-total-pay">{{customer.total_paid}} TK</span></p>
+                      <p style="font-weight: bold;">{{customer.due_status}} TK</p>
+                      <input type="number" min="1" name="pay_bil" id="pay_bil" placeholder="বকেয়া পরিশোধ করুন ... " required> 
+                      <button type="submit">+</button>
+                  </form>
+              </div>
+              <div class="col-3">
+                  <p>মোট ক্রয়সংখা: <span id="info-total-buy-number">{{customer.total_buy_product}} Pich</span></p>
+                  <p style="font-weight: bold;">সর্বশেষ পরিশোধ: <span>{{customer.last_paid_amount}} TK</span><br><span style="font-weight: 100;">{{customer.last_paid_time}}</span></p>
+                  <p style="font-weight: bold;">সর্বশেষ বকেয়া: <span>{{customer.last_due_amount}} TK</span><br><span style="font-weight: 100;">{{customer.last_due_time}}</span></p>
+              </div>
+        </div> 
+            
+            <div class="card border-0 rounded-0">
+            <div class="card-body">
+                <!-- Activity List -->
+                <div class="table-responsive custom-table table-nowrap">
+                    <table class="table table-nowrap" id="activity-list">
+                        <thead class="table-light">
+                            <tr>
+                                <th>রশিদ নাম্বার</th>
+                                <th>ক্রেতার নাম</th>
+                                <th>সর্বমোট টাকা</th>
+                                <th>নগদ</th>
+                                <th>বাকি</th>
+                                <th>বিক্রির সময়</th>
+                                <th>প্রিন্ট</th> 
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for memo in memos %}
+                                <tr>
+                                    <td>#{{memo.id }}</td>
+                                    <td>{% if memo.customer %} {{memo.customer}} {% else %} {{ memo.customer_name }} {% endif %}</td>
+                                    <td>{{memo.total_with_less }} TK</td>
+                                    <td>{{memo.cash_pay }} TK</td>
+                                    <td style="font-weight: bold;">{% if memo.total_due < 0 %} {{memo.due_status }} {% else %} {{memo.total_due }} {% endif %} TK</td> 
+                                    <td>{{memo.date }}</td>
+                                    <td><button> <a href="{% url 'author:memo-details' memo.id %}" class="">Print</a></button> <button> <a href="{% url 'author:memo-details-with-name' memo.id %}" class="">Print With Name</a></button></td>
+                                </tr>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock body %}
+
+{% block script %}      
+
+{% endblock script %}

@@ -1,0 +1,270 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Return Product{% endblock title %}
+{% block css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+.custom-dropdown {
+  position: relative;
+}
+.dropdown-search {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+.dropdown-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid #ccc;
+  z-index: 1000;
+}
+.dropdown-item {
+  padding: 6px;
+  margin: 12px;
+  cursor: pointer;
+}
+.dropdown-item:hover {
+  background: #cc1313;
+}
+select[name$="product"] {
+  display: none;-
+}
+select[name$="merchant"] {
+  display: none;
+}
+</style>
+
+{% endblock css %}
+
+{% block body %}
+<div class="page-wrapper">
+    <div class="content pb-0">
+        <h4 class="mb-4" style="color:rgb(59, 29, 226)">{{customer}}`s Return Product</h4>
+        
+
+        <div>
+            <form action="" method="post" onsubmit=" return confirm('আপনি কি সত্যিই ফেরত দিতে চান ?')">
+            {% csrf_token %}
+            <div class="row">    
+                <div class="col-8 row ms-1">
+                    <table id="memo-table" border="1" cellpadding="5">
+                        <div class="">
+                        <thead>
+                            <tr>
+                                <th class="col-2">Select Product</th>
+                                <th class="col-2">Select Merchant</th>
+                                <th class="col-1">Total Return</th>
+                            </tr>
+                        </thead>
+                        </div>
+                        <div class="">
+                            <tbody>
+                                {{ formset.management_form }}
+                                {% for form in formset %}
+                                <tr class="memo-row" id="row-{{ forloop.counter0 }}">
+                                    <td class="">
+                                        {{ form.product }}
+                                        <div class="custom-dropdown product-dropdown" data-row="{{ forloop.counter0 }}">
+                                            <input type="text" class="dropdown-search" placeholder="Search product ...">
+                                            <div class="dropdown-options" style="display:none;">
+                                                {% for product in products %}
+                                                    <div class="dropdown-item"
+                                                        data-value="{{ product.id }}"
+                                                        data-name="{{ product.name }}">
+                                                        {{ product.name }}  -  {{ product.company }}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="">
+                                        {{ form.merchant }}
+                                        <div class="custom-dropdown merchant-dropdown" data-row="{{ forloop.counter0 }}">
+                                            <input type="text" class="dropdown-search" placeholder="Search merchant ...">
+                                            <div class="dropdown-options" style="display:none;">
+                                                {% for merchant in merchants %}
+                                                    <div class="dropdown-item"
+                                                        data-value="{{ merchant.id }}"
+                                                        data-name="{{ merchant.name }}">
+                                                        {{ merchant.name }} - {{ merchant.phone }}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{form.quantity}}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </div>
+                    </table>
+                </div>
+                <div class="row mt-4">
+                    <div class="col-7 ms-1">
+                        <button type="button" id="add-row" class="">+</button>
+                    </div>
+                    <div class="col">
+                        <button class="text-light bg-danger" type="submit" class="">Make Return</button>
+                    </div>
+                </div>
+            </div>    
+        </form>
+        </div>
+    </div>
+</div>
+
+{% endblock body %}
+
+{% block script %}
+<script>
+// New row add
+document.getElementById("add-row").addEventListener("click", function () {
+    let totalForms = document.getElementById("id_form-TOTAL_FORMS");
+    let memoTable = document.getElementById("memo-table").getElementsByTagName("tbody")[0];
+    let formIdx = parseInt(totalForms.value);
+    let newRow = document.querySelector(".memo-row").cloneNode(true);
+    // Django formset name/id update
+    newRow.innerHTML = newRow.innerHTML.replace(/form-(\d+)/g, `form-${formIdx}`);
+    newRow.innerHTML = newRow.innerHTML.replace(/id_form-(\d+)-/g, `id_form-${formIdx}-`);
+    // 🔥 FIX: payable field এর ID update
+    newRow.innerHTML = newRow.innerHTML.replace(/sub_payable_(\d+)/g, `sub_payable_${formIdx}`);
+    // MOST IMPORTANT
+    newRow.id = `row-${formIdx}`;
+    memoTable.appendChild(newRow);
+    totalForms.value = formIdx + 1;
+});
+
+
+/// For merchants
+document.addEventListener("DOMContentLoaded", function () {
+    function activateMerchantDropdown(row) {
+        let searchInput = row.querySelector(".product-dropdown .dropdown-search");
+        let dropdown = row.querySelector(".product-dropdown .dropdown-options");
+        let hiddenSelect = row.querySelector("select[name$='product']");
+
+        if (!searchInput || !dropdown || !hiddenSelect) return;
+
+        searchInput.addEventListener("focus", function () {
+            dropdown.style.display = "block";
+        });
+
+        searchInput.addEventListener("keyup", function () {
+            let filter = searchInput.value.toLowerCase();
+            dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+                item.style.display = item.textContent.toLowerCase().includes(filter) ? "block" : "none";
+            });
+            dropdown.style.display = "block";
+        });
+        dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+            item.addEventListener("click", function () {
+                searchInput.value = item.dataset.name;
+                hiddenSelect.value = item.dataset.value;
+                dropdown.style.display = "none";
+            });
+        });
+        document.addEventListener("click", function (e) {
+            if (!row.contains(e.target)) {
+                dropdown.style.display = "none";
+            }
+        });
+    }
+    // Existing rows-এর জন্য activate করুন
+    document.querySelectorAll("#memo-table tbody tr").forEach(function (row) {
+        activateMerchantDropdown(row);
+    });
+    // নতুন Row add হলে activate করতে হবে
+    document.addEventListener("click", function (e) {
+        if (e.target && e.target.id === "add-row") {
+            setTimeout(function () {
+                let rows = document.querySelectorAll("#memo-table tbody tr");
+                let lastRow = rows[rows.length - 1];
+                activateMerchantDropdown(lastRow);
+            }, 150);
+        }
+    });
+});
+
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    function activateMerchantDropdown(row) {
+        let searchInput = row.querySelector(".merchant-dropdown .dropdown-search");
+        let dropdown = row.querySelector(".merchant-dropdown .dropdown-options");
+        let hiddenSelect = row.querySelector("select[name$='merchant']");
+
+
+        if (!searchInput || !dropdown || !hiddenSelect) return;
+
+        searchInput.addEventListener("focus", function () {
+            dropdown.style.display = "block";
+        });
+
+        searchInput.addEventListener("keyup", function () {
+            let filter = searchInput.value.toLowerCase();
+            dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+                item.style.display = item.textContent.toLowerCase().includes(filter) ? "block" : "none";
+            });
+            dropdown.style.display = "block";
+        });
+        dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+            item.addEventListener("click", function () {
+                searchInput.value = item.dataset.name;
+                hiddenSelect.value = item.dataset.value;
+                dropdown.style.display = "none";
+            });
+        });
+        document.addEventListener("click", function (e) {
+            if (!row.contains(e.target)) {
+                dropdown.style.display = "none";
+            }
+        });
+    }
+    // Existing rows-এর জন্য activate করুন
+    document.querySelectorAll("#memo-table tbody tr").forEach(function (row) {
+        activateMerchantDropdown(row);
+    });
+    // নতুন Row add হলে activate করতে হবে
+    document.addEventListener("click", function (e) {
+        if (e.target && e.target.id === "add-row") {
+            setTimeout(function () {
+                let rows = document.querySelectorAll("#memo-table tbody tr");
+                let lastRow = rows[rows.length - 1];
+                activateMerchantDropdown(lastRow);
+            }, 150);
+        }
+    });
+});
+</script>
+
+<script>
+function calculateTotal() {
+    let total = 0;
+    document.querySelectorAll(".pay-amount").forEach(function (input) {
+        let value = parseFloat(input.value);
+        if (!isNaN(value)) {
+            total += value;
+        }
+    });
+    document.getElementById("total_without_less").innerText = total.toFixed(2) + " TK";
+}
+// amount change হলে total update
+document.addEventListener("input", function (e) {
+    if (e.target.classList.contains("pay-amount")) {
+        calculateTotal();
+    }
+});
+// নতুন row add হলেও কাজ করবে
+document.getElementById("add-row").addEventListener("click", function () {
+    setTimeout(function () {
+        calculateTotal();
+    }, 100);
+});
+</script>
+
+{% endblock script %}

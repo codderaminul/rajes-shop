@@ -1,0 +1,72 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Buy Informations{% endblock title %}
+{% block body %}
+<!-- Start Content -->
+ <div class="page-wrapper">
+    <div class="content pb-0">
+        <!-- Page Header -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+            <div>
+                <h4 class="mb-1">{{customer}}'s Buy List:</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0 p-0">
+                        <li class="breadcrumb-item"><a href="{% url 'author:home' %}">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Buy List</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>                
+        <!-- End Page Header -->
+        <form method="POST" action="">
+            {% csrf_token %}
+            <label>Select Date:</label>
+            <input type="date" name="date" value="{{ request.GET.date }}">
+            <button type="submit">Search</button>
+        </form>
+        <!-- card start -->
+        <div class="card border-0 rounded-0">
+            <div class="card-body">
+                <!-- Activity List -->
+                <div class="table-responsive custom-table table-nowrap">
+                    <table class="table table-nowrap" id="activity-list">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Memo Number</th>
+                                <th>Customer Name</th>
+                                <th>Product Name</th>
+                                <th>Quantity</th>
+                                <th>Sub Total</th>
+                                <th>Less</th>
+                                <th>Payable</th>
+                                <th>Added By</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for memo in memos %}
+                                <tr>
+                                    <td>#{{memo.id }}</td>
+                                    <td>{{memo.retailer}}</td>
+                                    <td>{{memo.product}}</td>
+                                    <td>{{memo.quantity}} Pich</td>
+                                    <td>{{memo.sub_total }} TK</td>
+                                    <td>{{memo.less }} TK</td>
+                                    <td>{{memo.sub_total_with_less }} TK</td>
+                                    <td>{{memo.created_by }}</td>
+                                    <td>{{memo.created_at }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- card end -->
+
+    </div>
+</div>
+
+{% endblock body %}
+{% block script %}
+{% endblock script %}

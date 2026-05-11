@@ -1,0 +1,81 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Yearly Sale History{% endblock title %}
+{% block body %}
+    <div class="page-wrapper">
+        <div class="content pb-0">
+            <div class="row">
+                <div class="col-lg-4 col-12 bg-info m-1">
+                    <a href="">
+                        {% if totals %}
+                        <div class="m-3">
+                            <h6 style="color:white" > Year: <span style="color:yellow" > {{date }} </span></h6>
+                            <p style="color:yellow">Total Product Sale: {{ totals.total_product }} Pich</p>
+                            <p style="color: rgba(238, 233, 234, 1);">Total Sale Amount: {{ totals.total_sale }}  Taka</p>
+                            <p style="color:white">Total Cost Amount: {{ totals.total_cost }}  Taka</p>
+                            <p style="color:rgba(205, 238, 20, 1);">Total Profit: {{ totals.total_profit }}  Taka </p>
+                        </div>
+                        {% else %}
+                        <div class="m-3">
+                            <h6 style="color:white" > Year: <span style="color:yellow" > {{date }} </span></h6>
+                            <p style="color:yellow">Total Sale Number: {{ 0 }} Pich</p>
+                            <p style="color: rgba(238, 233, 234, 1);">Total Sale Amount {{ 0}}  Taka</p>
+                            <p style="color:white">Total Cost Amount {{ 0 }}  Taka</p>
+                            <p style="color:rgba(205, 238, 20, 1);">Total Profit: {{ 0 }}  Taka </p>
+                        </div>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <div class="mb-3 mt-5">
+                <form method="GET" action="{% url 'author:yearly-review' %}">
+                    {% csrf_token %}
+                    
+                    <input style="width:200px" type="number" name="year" value="{{ year }}" min="2000" max="2100" placeholder="বছর নির্বাচন করুন">
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+
+            <div class="card-body mb-5">
+                <!-- Activity List -->
+                <h6 style="color: rgb(92, 39, 236);">Sale Information</h6>
+                <div class="table-responsive custom-table table-nowrap">
+                    <table class="table table-nowrap" id="activity-list">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Serial</th>
+                                <th>Product Name</th>
+                                <th>Supplier Name</th>
+                                <th>Quantity</th>
+                                <th>Year</th>
+                                <th>Cost</th>
+                                <th>Sale</th>
+                                <th>Profit</th>
+                                {% comment %} <th>বিস্তারিত</th> {% endcomment %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if sales_data %}
+                            {% for item in sales_data %}
+                                <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ item.product__name}}</td>
+                                <td>{{ item.product__company__company_name}}</td>
+                                <td>{{ item.total_quantity }}</td>
+                                <td>{{ date }}</td>
+                                <td>{{ item.total_cost }}</td>
+                                <td>{{ item.total_sale_amount }}</td>
+                                <td>{{ item.profit }}</td>
+                                {% comment %} <td><button><a href="{% url 'author:current-product-sell-list' item.product__id date %}">বিস্তারিত</a></button></td> {% endcomment %}
+                                </tr>
+                            {% endfor %}
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock body %}
+{% block script %}{% endblock script %}

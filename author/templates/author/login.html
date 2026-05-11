@@ -1,0 +1,24 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Login{% endblock title %}
+{% block body %}
+<!-- Start Content -->
+ <div class="page-wrapper">
+    <div class="content pb-0">
+    <div class="row">
+        <div class="col-7">
+            <form action="{% url 'author:user-login' %}" method="post">
+                {% csrf_token %}
+                <label class="form-label">Username: <span class="text-danger">*</span></label>
+                {{ form.username }}
+                <label class="form-label mt-3">Password: <span class="text-danger">*</span></label>
+                {{ form.password }}
+                <input type="submit" value="Login" class="mt-3 ">
+            </form>
+        </div>
+    </div>
+    </div>
+</div>
+{% endblock body %}
+{% block script %}{% endblock script %}
+

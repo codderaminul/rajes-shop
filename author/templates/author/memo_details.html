@@ -1,0 +1,258 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}রশিদের বিবরণঃ{% endblock title %}
+{% block css %}
+<!-- <style>
+    body {
+            font-family: Arial, sans-serif;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 10px;
+        }
+        table, th, td {
+            border: 1px solid black;
+            padding: 5px;
+            font-size: 12px;
+        }
+        .controls {
+            margin-bottom: 15px;
+        }
+        .no-print {
+            margin-bottom: 10px;
+        }
+</style> -->
+
+<style>
+@media print {
+  body * {
+    visibility: hidden; /* সব লুকাবে */
+  }
+  #memo, #memo * {
+    visibility: visible; /* শুধু #memo দেখাবে */
+  }
+  #memo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  .no-print, .breadcrumb, #pageSize, button {
+    display: none !important;
+  }
+}
+
+</style>
+
+{% endblock css %}
+{% block body %}
+<!-- Start Content -->
+ <div class="page-wrapper">
+    <div class="content pb-0">
+        <!-- Page Header -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+            <div>
+                <h4 class="mb-1">রশিদের বিবরণঃ</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0 p-0">
+                        <li class="breadcrumb-item"><a href="{% url 'author:home' %}">হোম</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">রশিদের বিবরণঃ</li>
+                    </ol>
+                    <div class="row mt-2">
+                        <select class="form-control col" id="pageSize">
+                            <!-- POS Sizes -->
+                            
+                            <option value="70mm 200mm">Long Slip 1 (70x200mm)</option>
+                            <option value="80mm 200mm">Long Slip 2 (80x200mm)</option>
+                            <option value="90mm 200mm">Long Slip 3 (90x200mm)</option>
+                            <option value="100mm 200mm">Long Slip 4 (100x200mm)</option>
+                            <option value="110mm 200mm">Custom 1 (110x200mm)</option>
+                            <option value="120mm 200mm">Custom 2 (120x200mm)</option>
+                            <option value="100mm 150mm">Custom 3 (100x150mm)</option>
+                            <option value="200mm 200mm">Square (200x200mm)</option>
+
+                            <option value="58mm auto">POS Small (58mm)</option>
+                            <option value="80mm auto">POS Standard (80mm)</option>
+                            <option value="80mm 200mm">POS Fixed (80x200mm)</option>
+                            <!-- Custom -->
+                            <!-- Normal Sizes -->
+                            <option value="210mm 297mm">A4 (210x297mm)</option>
+                            <option value="297mm 420mm">A3 (297x420mm)</option>
+                            <option value="250mm 353mm">B4 (250x353mm)</option>
+                        </select>
+                        <button onclick="printDiv()" class=" col">🖨 Print</button>
+                         <!-- <button onclick="window.print()" class="col">🖨 প্রিন্ট করুন</button> -->
+                    </div>
+                </nav>
+            </div>
+        </div>                
+        <!-- End Page Header -->
+        <div id="memo">
+            <!-- card start -->
+                <div class="card border-0 rounded-0">
+                <div class="card-body">
+                    <!-- Activity List -->
+                    <div class="table-responsive custom-table table-nowrap">
+                        <table class="table table-nowrap" id="activity-list"  style="width:100%; border-collapse:collapse; text-align:center;">
+                            <thead class="table-light">
+                                <tr>
+                                    {% if customer.customer_type == 'SR' %}
+                                    <td>Merchant Name</td>
+                                    {% endif %}
+                                    <td>Product Name</td>
+                                    <td>Supplier</td>
+                                    <td>Quantity</td>
+                                    <td>Sub Total</td> 
+                                    <td>Less</td> 
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in memoItems %}
+                                    <tr>
+                                        {% if customer.customer_type == 'SR' %}
+                                        <td>{{item.merchant}}</td>
+                                        {% endif %}
+                                        <td>{{item.product.name}}</td>
+                                        <td>{{item.product.company }}</td>
+                                        <td>{{item.quantity }} Pich</td>
+                                        <td>{{item.sub_total }} TK</td>
+                                        <td>{{item.less }} TK</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <div class="row m-0">
+                            <div class="col-6">
+                                
+                                <h6 class="mt-3" style="font-weight: 100;"> Buy Time <span style="font-weight: bold;">  {{memo.date}}</span></h6>
+                                <p>Print Time: {{ print_time }}</p>
+                                <h5 class="mt-5" style="font-weight: 100; padding-top: 10;"> Buyer Signature </h5>
+                            </div>
+                            <div class="col-6 ">
+                                <div class="row ">
+                                    <div class="col-12 mt-3"><h6 class="float-end">Total: {{ memo.total }} TK</h6><br></div>
+                                    <div class="col-12 mt-3"><h6 class="float-end">Less: {{ memo.total_less }} TK</h6><br></div>
+                                    <div class="col-12 mt-3"><h6 class="float-end">Payable: {{ memo.total_with_less }} TK</h6><br></div>
+                                    <div class="col-12 mt-5"><h6 class="float-end" style="font-weight: 100; padding-top: 50px;">Saler Signature</h6><br></div>
+                                    
+                                </div>
+                            </div>
+                        </div>
+                </div>
+            </div>
+            <!-- card end -->
+        </div>
+    </div>
+</div>
+{% endblock body %}
+{% block script %}
+
+<!-- <script>
+function printDiv() {
+    let size = document.getElementById("pageSize").value;
+    var divContents = document.getElementById("memo").innerHTML;
+    var a = window.open('', '', 'height=600, width=800');
+    a.document.write('<html>');
+    a.document.write('<head><title>রশিদ</title>');
+    a.document.write(`
+      <style>
+        @media print {
+          @page {
+            size: ${size};
+            margin: 2mm;
+          }
+          body {
+            font-size: 12px;
+            line-height: 1.3;
+          }
+          table {
+            border-collapse: collapse;
+            width: 100%;
+          }
+          table, th, td {
+            border: 1px dotted black;
+            padding: 2px 4px;
+          }
+        }
+      </style>
+    `);
+    a.document.write('</head>');
+    a.document.write('<body>');
+    a.document.write(divContents);
+    a.document.write('</body></html>');
+    a.document.close();
+    a.print();
+}
+</script> -->
+
+<script>
+   function printDiv() {
+    let size = document.getElementById("pageSize").value;
+    let divContents = document.getElementById("memo").innerHTML;
+
+    let printWindow = window.open('', '', '');
+
+    printWindow.document.write('<html><head><title>রশিদ</title>');
+
+    // Bootstrap CSS include
+    printWindow.document.write(`
+        <link rel="stylesheet" 
+              href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    `);
+
+    // Custom print style
+    printWindow.document.write(`
+      <style>
+        @media print {
+          @page {
+            size: ${size};
+            margin: 0mm;
+          }
+          html, body {
+            margin: 0;
+            padding: 0;
+            font-size: 9px;
+            line-height: 2;
+            overflow: hidden;       /* ✅ scroll বন্ধ */
+            width: 100%;
+          }
+          #memo {
+            width: 100%;
+            max-width: 100%;        /* ✅ content পেজের বাইরে যাবে না */
+          }
+          table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 11px;
+            table-layout: fixed;    /* ✅ সাইজ fix */
+            word-wrap: break-word;  /* ✅ লম্বা টেক্সট ব্রেক হবে */
+          }
+          table, th, td {
+            border: 1px solid black;
+            padding: 2px 4px;
+            text-align: center;
+          }
+          h6 {
+            margin: 2px 0;
+            font-size: 11px;
+          }
+        }
+      </style>
+    `);
+
+    printWindow.document.write('</head><body>');
+    printWindow.document.write(divContents);
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+
+    // Bootstrap লোড হওয়ার পর প্রিন্ট কল হবে
+    printWindow.onload = function () {
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    };
+}
+
+</script>
+{% endblock script %}

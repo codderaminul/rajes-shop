@@ -1,0 +1,338 @@
+{% extends "author/base.html" %}
+{% block title %}Customer Memo{% endblock title %}
+{% block css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+.custom-dropdown {
+  position: relative;
+
+}
+
+.dropdown-search {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.dropdown-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid #ccc;
+  z-index: 1000;
+}
+
+.dropdown-item {
+  padding: 6px;
+  margin: 12px;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: #cc1313;
+}
+
+select[name$="-product"] {
+  display: none;
+}
+
+</style>
+
+
+
+{% endblock css %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content pb-0">
+        <h2>Customer Memo</h2>
+        <form action="{% url 'author:irregular-buyer-memo' %}" method="post">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-12 mb-2">
+                    <label class="form-label">Client Name: <span class="text-danger"></span></label>
+                    {{ form.customer_name }}
+                    <label class="form-label">Client Address <span class="text-danger"></span></label>
+                    {{ form.address }}
+                </div>
+                <div class="col-12 row ms-1">
+                    <table id="memo-table" border="1" cellpadding="5">
+                        <div class="">
+                            <thead>
+                                <tr>
+                                    <th class="col-3">Select Product</th>
+                                    <th class="col-1">Store</th>
+                                    <th class="col-1">Sale Rate</th>
+                                    <th class="col-1">Quantity</th>
+                                    <th class="col-2">Total</th>
+                                    <th class="col-2">Less</th>
+                                </tr>
+                            </thead>
+                        </div>
+                        <div class="">
+                            <tbody>
+                                {{ formset.management_form }}
+                                {% for form in formset %}
+
+                                <tr class="memo-row" id="row-{{ forloop.counter0 }}">
+                                    <td class="">
+                                        {{ form.product }}
+                                        <div class="custom-dropdown" data-row="{{ forloop.counter0 }}">
+                                            <input type="text" class="dropdown-search" placeholder="Search Product ...">
+                                            <div class="dropdown-options" style="display:none;">
+                                                {% for product in products %}
+                                                <div class="dropdown-item" data-value="{{ product.id }}" data-stock="{{ product.quantity }}" data-price="{{ product.sale_rate }}" data-cost="{{ product.cost_rate }}">{{ product.name }} - {{product.company}}</div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><input type="text" name="stock" id="stock" class="form-control" disabled></td>
+                                    <td><input type="text" name="price" id="price" class="form-control" disabled></td>
+                                    <td class="">{{ form.quantity }}</td>
+                                    <td class="">{{ form.sub_total }}</td>
+                                    <td class="">{{ form.less }}</td>
+                                    <input type="hidden" name="total_less_input" id="total_less_input">
+                                    <input type="hidden" name="cost_rate" class="cost_rate">
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </div>
+                    </table>
+                </div>
+            </div>
+        
+        
+        <div class="row mt-4">
+              <div class="col-4 ms-1">
+                  <button type="button" id="add-row" class="">+</button>
+              </div>
+              <div class="col-12">
+                  <div class="row">
+                      <div class="col-12">
+                          <div class="row float-end">
+                              <div class="row">
+                                  <h5 class="col">Total:</h5>
+                                  <p class=" col" id="total_without_less">0 TK</p>
+                              </div>
+                              <div class="row">
+                                  <h5 class="col">Less:</h5>
+                                  <p class=" col" id="total_less">0 TK</p>
+                              </div>
+                              <div class="row">
+                                  <h5 class="col">Payable:</h5>
+                                  <p class=" col" id="payable">0 TK</p>
+                                  <p style="display:none" class="col" id="grand-total">0 TK</p>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+      
+              <div class="col-12 mt-5">
+                  <div class="row float-end me-5">
+                    <button type="submit" class="mb-5">Create Memo</button>
+                  </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </form>
+    </div>
+</div>
+{% endblock body %}
+
+{% block script %}
+<script>
+// Global variable
+var total_less = 0;
+let selectedProducts = new Set();
+
+// New row add
+let totalForms = document.getElementById("id_form-TOTAL_FORMS");
+let memoTable = document.getElementById("memo-table").getElementsByTagName("tbody")[0];
+document.getElementById("add-row").addEventListener("click", function () {
+    let formIdx = totalForms.value;
+    let newRow = document.querySelector(".memo-row").cloneNode(true);
+
+    newRow.innerHTML = newRow.innerHTML.replace(/form-(\d)+/g, `form-${formIdx}`);
+    memoTable.appendChild(newRow);
+    totalForms.value = parseInt(totalForms.value) + 1;
+});
+
+
+
+
+
+
+// quantity check , Sub total are update here
+document.getElementById("memo-table").addEventListener("input", function (e) {
+    if (e.target && e.target.name.includes("quantity")) {
+        let row = e.target.closest("tr");
+        let stockInput = row.querySelector("input[name='stock']");
+        let price = parseFloat(row.querySelector("input[name='price']").value) || 0;
+        let quantity = parseFloat(e.target.value) || 0;
+        let stock = parseFloat(stockInput.value) || 0;
+        let subTotalField = row.querySelector("input[name$='sub_total']");
+        
+        if (quantity > stock) {
+            alert("⚠️ মজুদের পরিমাণের থেকে বেশি দেওয়া যাবে না!");
+            e.target.value = ''; // ইনপুট খালি করে দেবে
+            subTotalField.value = 0;
+            updateTotalPrice();
+            return;
+        }
+        subTotalField.value = (quantity * price).toFixed(2);
+        updateTotalPrice();
+        updateTotalPrice(); // সর্বমোট আপডেট
+    }
+
+});
+
+// Total less sum here
+document.getElementById("memo-table").addEventListener("input", function (e) {
+    const table = document.getElementById('memo-table');
+    if (e.target && e.target.name.includes("less")) {
+        let row = e.target.closest("tr");
+        var quantityInput = row.querySelector("input[name$='quantity']");
+        var sub_totalInput = row.querySelector("input[name$='sub_total']");
+        var cost = parseFloat(row.querySelector(".cost_rate")?.value) || 0;
+
+        var quantity = parseFloat(quantityInput?.value) || 0;
+        var sub_total = parseFloat(sub_totalInput?.value) || 0;
+        var less = parseFloat(e.target.value) || 0;
+        var cost_rate = cost*quantity;
+        var sell_rate = sub_total-less;
+
+        total_less = 0;
+        table.querySelectorAll("tr").forEach(input => {
+          var less = input.querySelector("input[name$='less']");
+
+           if (less){
+              total_less += isNaN(parseInt(less.value)) ? 0 : parseInt(less.value);
+              document.getElementById("total_less").innerHTML = total_less + " TK ";
+            }
+        });
+        updateTotalPrice();
+
+        if(cost_rate > sell_rate){
+          alert("⚠️ পণ্যটি লসে বিক্রি করা হচ্ছে !");
+            // e.target.value = ''; // ইনপুট খালি করে দেবে
+            // updateTotalPrice();
+            // document.getElementById("total_less").innerHTML = total_less-less;
+            // var total_less = document.getElementById("total_less");
+            // total_less.value =  total_less-less;
+            // return;
+        }
+    }});
+
+document.getElementById("memo-table").addEventListener("input", function (e) {
+    const table = document.getElementById('memo-table');
+    if (e.target && e.target.name.includes("sub_total")) {
+        updateTotalPrice();
+    }});
+
+
+// Input price are updated here
+function updateTotalPrice(){
+    const table = document.getElementById('memo-table');
+    const totalPrice = document.getElementById("grand-total");
+    const total_without_less = document.getElementById("total_without_less");
+    let total = 0;
+    table.querySelectorAll("tr").forEach(input => {
+        var price = input.querySelector("input[name$='sub_total']");
+        if (price){
+            total += isNaN(parseInt(price.value)) ? 0 : parseInt(price.value);
+        }
+    });
+    total_without_less.innerText = total + " TK ";
+    totalPrice.innerText = total + " TK ";
+
+    const payable = document.getElementById("payable");
+    const total_less = document.getElementById("total_less").innerText;
+    payable.innerText = total - parseInt(total_less) + " TK ";
+    
+}
+
+
+
+
+  document.addEventListener("DOMContentLoaded", function () {
+  function activateDropdown(row) {
+    let searchInput = row.querySelector(".dropdown-search");
+    let dropdown = row.querySelector(".dropdown-options");
+    let hiddenSelect = row.querySelector("select"); // hidden Django select
+
+    if (!searchInput || !dropdown || !hiddenSelect) return;
+
+    // Show dropdown on focus
+    searchInput.addEventListener("focus", function () {
+      dropdown.style.display = "block";
+    });
+
+    // Filter options while typing
+    searchInput.addEventListener("keyup", function () {
+      let filter = searchInput.value.toLowerCase();
+      dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+        if (selectedProducts.has(item.dataset.value)) {
+            item.style.display = "none";
+        } else {
+            item.style.display = item.textContent.toLowerCase().includes(filter) ? "block" : "none";
+        }
+      });
+      dropdown.style.display = "block";
+    });
+
+    // Select option
+    dropdown.querySelectorAll(".dropdown-item").forEach(function (item) {
+      item.addEventListener("click", function () {
+        searchInput.value = item.textContent;
+        hiddenSelect.value = item.dataset.value;
+        dropdown.style.display = "none";
+
+        let row = item.closest("tr");
+        let stockInput = row.querySelector("input[name='stock']");
+        let priceInput = row.querySelector("input[name$='price']");
+        let costInput = row.querySelector("input[name$='cost_rate']");
+
+        if (stockInput) stockInput.value = item.dataset.stock;
+        if (priceInput) priceInput.value = item.dataset.price;
+        if (costInput) costInput.value = item.dataset.cost;
+
+        selectedProducts.add(item.dataset.value);
+        updateTotalPrice();
+      });
+    });
+
+    // Click outside to close
+    document.addEventListener("click", function (e) {
+      if (!row.contains(e.target)) {
+        dropdown.style.display = "none";
+      }
+    });
+  }
+
+  // Activate for existing rows
+  document.querySelectorAll("#memo-table tbody tr").forEach(function (row) {
+    activateDropdown(row);
+  });
+
+  // If you are adding new rows dynamically
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.id === "add-row") {
+      setTimeout(function () {
+        // last row (newly added row) ধরব
+        let rows = document.querySelectorAll("#memo-table tbody tr");
+        let lastRow = rows[rows.length - 1];
+        activateDropdown(lastRow);
+      }, 100);
+    }
+  });
+});
+</script>
+
+
+{% endblock script %}

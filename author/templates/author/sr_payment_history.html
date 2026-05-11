@@ -1,0 +1,81 @@
+{% extends "author/base.html" %}
+{% block title %}বকেয়া পরিশোধ করুন{% endblock title %}
+{% block css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+{% endblock css %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content pb-0">
+        <div class="row mt-3">
+              <div class="col-3 mb-2">
+                  <div>
+                    <p>গ্রাহকের ধরনঃ <span style="font-weight: bold;" id="info-client-type">{{customer.customer_type}}</span></p>
+                    <p class="mt-2"> নাম: <span id="info-phone">{{customer.name}}</span></p>
+                    <p class="mt-2"> ফোন: <span id="info-phone">{{customer.phone}}</span></p>
+                    <p> ঠিকানা: <span id="info-address">{{customer.address}}</span></p>
+                  </div>
+              </div>
+              <div class="col-3" id="customer-info" style="margin-top:10px;">
+          
+                      <p>মোট ক্রয়: <span id="info-total-buy">{{customer.total_buy_amount}} TK</span></p>
+                      <p>মোট পরিশোধ: <span id="info-total-pay">{{customer.total_paid}} TK</span></p>
+                      <p style="font-weight: bold;">মোট বকেয়া: <span id="info-total-due">{{customer.total_due}} TK</span></p>
+ 
+              </div>
+              <div class="col-3">
+                  <p>মোট ক্রয়সংখা: <span id="info-total-buy-number">{{customer.total_buy_product}} Pich</span></p>
+                  <p style="font-weight: bold;">সর্বশেষ পরিশোধ: <span>{{customer.last_paid_amount}} TK</span><br><span style="font-weight: 100;">{{customer.last_paid_time}}</span></p>
+                  <p style="font-weight: bold;">সর্বশেষ বকেয়া: <span>{{customer.last_due_amount}} TK</span><br><span style="font-weight: 100;">{{customer.last_due_time}}</span></p>
+              </div>
+        </div> 
+            
+            <div class="card border-0 rounded-0">
+            <div class="card-body">
+                <!-- Activity List -->
+                <div class="table-responsive custom-table table-nowrap">
+                    <table class="table table-nowrap" id="activity-list">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Serial</th>
+                                <th>SR Name</th>
+                                <th>Total Paid</th>
+                                <th>Paid Time</th>
+                                <th>Paid By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in page_obj %}
+                                <tr>
+                                    <td>{{forloop.counter }}</td>
+                                    <td>{{payment.sr.name }}</td>
+                                    <td>{{payment.total_paid }} TK</td>
+                                    <td>{{payment.created_at }}</td>
+                                    <td>{{payment.created_by }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="pagination mb-5 mt-2 justify-content-end">
+            {% if page_obj.has_previous %}
+                <a class="btn btn-primary me-2" href="?page=1">&laquo; প্রথম</a>
+                <a class="btn btn-success me-2" href="?page={{ page_obj.previous_page_number }}">পেছনে</a>
+            {% endif %}
+
+            <h4> পৃষ্ঠা  {{ page_obj.number }} এর {{ page_obj.paginator.num_pages }}</h4>
+
+            {% if page_obj.has_next %}
+                <a class="btn btn-success ms-2 me-2" href="?page={{ page_obj.next_page_number  }}">সামনে</a>
+                <a class="btn btn-primary" href="?page={{ page_obj.paginator.num_pages  }}">শেষ &raquo;</a>
+            {% endif %}
+        </div>
+        </div>
+    </div>
+</div>
+{% endblock body %}
+
+{% block script %}      
+
+{% endblock script %}

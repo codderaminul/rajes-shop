@@ -1,0 +1,81 @@
+{% extends "author/base.html" %}
+{% load static %}
+{% block title %}Buy Product Info{% endblock title %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content pb-0">
+        <!-- Page Header -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+            <div>
+                <h4 class="mb-1">Buy Product Info:</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0 p-0">
+                        <li class="breadcrumb-item"><a href="{% url 'author:home' %}">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Buy Product Info</li>
+                    </ol>
+                </nav>
+            </div>
+        </div> 
+
+        <div class="">
+            <h6 class="mb-3" style="color: rgb(145, 84, 84);">Product Name: <span style="font-weight: 100;">{{product.name}}</span></h6>
+            <h6 class="mb-3" style="color: rgb(173, 106, 106);">Store: <span style="font-weight: 100;">{{product.quantity }} Pich</span></h6>
+            <h6 class="mb-3" style="color: rgb(179, 112, 112);">Cost Rate: <span style="font-weight: 100;">{{product.cost_rate }} TK</span></h6>
+        </div>
+
+                    
+        <div class="card-body mb-5">
+            <!-- Activity List -->
+                <h6 style="color: rgb(92, 39, 236);">Buy Product Info:</h6>
+            <div class="table-responsive custom-table table-nowrap">
+                <table class="table table-nowrap" id="activity-list">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Serial</th>
+                            <th>Supplier Name</th>
+                            <th>Product Name</th>
+                            <th>DP</th>
+                            <th>Discount</th>
+                            <th>Cost Rate</th>
+                            <th>Sale Rate</th>
+                            <th>Quantity</th>
+                            <th>Buy Date</th>
+                            <th>Added By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in page_obj %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ item.product.company}}</td>
+                                <td>{{ item.product.name}}</td>
+                                <td>{{ item.product.dp}}</td>
+                                <td>{{ item.parcent }}%</td>
+                                <td>{{ item.cost_rate}}</td>
+                                <td>{{ item.product.sale_rate}}</td>
+                                <td>{{ item.quantity }} Pich</td>
+                                <td>{{ item.created_at}}</td>
+                                <td>{{ item.added_by}}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="pagination mb-5 mt-2 justify-content-end">
+            {% if page_obj.has_previous %}
+                <a class="btn btn-primary me-2" href="?page=1">&laquo; প্রথম</a>
+                <a class="btn btn-success me-2" href="?page={{ page_obj.previous_page_number }}">পেছনে</a>
+            {% endif %}
+
+            <h4> পৃষ্ঠা  {{ page_obj.number }} এর {{ page_obj.paginator.num_pages }}</h4>
+
+            {% if page_obj.has_next %}
+                <a class="btn btn-success ms-2 me-2" href="?page={{ page_obj.next_page_number  }}">সামনে</a>
+                <a class="btn btn-primary" href="?page={{ page_obj.paginator.num_pages  }}">শেষ &raquo;</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock body %}
+{% block script %}{% endblock script %}
